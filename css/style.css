@@ -626,3 +626,19 @@ body {
     .app-bar .actions button { padding: 9px; }
     .app-bar h1 { font-size: 17px; }
 }
+#settings-modal {
+    margin: auto;
+    width: min(90%, 400px);
+    color: var(--text-primary);
+    border: 0;
+    max-height: 90dvh;
+    overflow-y: auto;
+}
+#settings-modal::backdrop { background: rgb(0 0 0 / 45%); }
+#settings-modal p { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+#method { display: block; width: 100%; margin: 10px 0; font-size: 16px; }
+@media (max-width: 420px) {
+    .app-bar { padding: 0 8px; }
+    .app-bar .actions button { padding: 8px; }
+    .app-bar h1 { font-size: 16px; }
+}

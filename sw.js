@@ -1,8 +1,8 @@
-const CACHE = 'jadwal-sholat-v2';
+const CACHE = 'jadwal-sholat-v3';
 const assets = [
     './', './index.html', './privacy-policy.html', './manifest.json',
     './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',
-    './js/app.js', './js/prayer.js', './data/cities.js', './data/archive.js'
+    './js/app.js', './js/prayer.js', './data/cities.js'
 ];
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
@@ -24,6 +24,12 @@ self.addEventListener('fetch', event => {
     if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE);
-        return await cache.match(event.request, {ignoreSearch: true}) || fetch(event.request);
+        const cached = await cache.match(event.request, {ignoreSearch: true});
+        if (cached) return cached;
+        const response = await fetch(event.request);
+        if (url.href === new URL('./data/archive.js', self.registration.scope).href && response.ok) {
+            await cache.put(event.request, response.clone()).catch(console.warn);
+        }
+        return response;
     })());
 });

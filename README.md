@@ -4,9 +4,11 @@ Aplikasi HTML, CSS, dan JavaScript dari iOnline Studio. Pencarian kota, perhitun
 
 ## Menjalankan aplikasi
 
-Jalankan `python3 -m http.server 8000` dari direktori ini, lalu buka http://localhost:8000. Untuk publikasi gunakan HTTPS. Setelah service worker selesai menyimpan semua berkas, termasuk arsip sekitar 3,5 MB, halaman dapat dimuat ulang tanpa koneksi selama cache masih tersedia.
+Jalankan `python3 -m http.server 8000` dari direktori ini, lalu buka http://localhost:8000. Untuk publikasi gunakan HTTPS. Setelah service worker selesai menyimpan berkas utama, halaman dapat dimuat ulang tanpa koneksi selama cache masih tersedia.
 
 ## Memilih jadwal
+
+Buka Pengaturan untuk mengubah metode. Pilihan disimpan di peramban. Arsip sekitar 3,5 MB hanya dimuat untuk kota pada mode auto atau static dan disimpan oleh service worker untuk penggunaan offline.
 
 - **tiered** adalah metode bawaan. Perhitungan mengikuti algoritma [jadwal-sholat-api](https://github.com/wisya/jadwal-sholat-api) dengan koreksi elevasi dan profil kota.
 - **static** menampilkan menit asli dari arsip SIHAT Kemenag untuk kota pilihan. Cakupan 2025–2026 berbeda menurut kota dan bulan. Jika hari berikutnya belum tersedia, hitung mundur setelah Isya disembunyikan.

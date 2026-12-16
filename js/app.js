@@ -22,9 +22,13 @@ function init() {
     setupModalEvents();
     setupQiblaModalEvents();
     const method = el('method');
-    method.value = localStorage.getItem('method') || 'tiered';
+    el('btn-settings').onclick = () => el('settings-modal').showModal();
+    const savedMethod = localStorage.getItem('method');
+    if (['auto', 'static'].includes(savedMethod)) method.value = savedMethod;
     method.onchange = () => {
         localStorage.setItem('method', method.value);
+        el('settings-modal').close();
+        archiveFailed = false;
         setPlace(currentCoordinates);
     };
     const saved = cities.find(c => c.id === localStorage.getItem('city'));
@@ -284,6 +288,36 @@ function setPlace(place) {
     tick();
 }
 
+let months = null;
+let archiveLoading = false;
+let archiveFailed = false;
+
+function loadArchive() {
+    if (archiveLoading || archiveFailed || months) return;
+    archiveLoading = true;
+    const script = document.createElement('script');
+    script.src = 'data/archive.js';
+    function finish() {
+        script.remove();
+        archiveLoading = false;
+        archiveFailed = !months;
+        if (el('method').value !== 'tiered') setPlace(currentCoordinates);
+    }
+    script.onload = () => {
+        if (typeof archive !== 'undefined') months = archive;
+        finish();
+    };
+    script.onerror = finish;
+    document.head.append(script);
+}
+
+window.addEventListener('online', () => {
+    if (archiveFailed && el('method').value !== 'tiered') {
+        archiveFailed = false;
+        setPlace(currentCoordinates);
+    }
+});
+
 function tick() {
     const place = currentCoordinates;
     const zone = Prayer.zones[place.timezone];
@@ -296,15 +330,20 @@ function tick() {
         el('gregorian-date').textContent = now.toLocaleDateString('id-ID', {...options, weekday:'long'});
         el('hijri-date').textContent = now.toLocaleDateString('id-ID-u-ca-islamic-civil', options);
         const method = el('method').value;
+        if (method !== 'tiered' && place.id) loadArchive();
         const nextDate = new Date(+now + 86400000).toISOString().slice(0, 10);
-        today = Prayer.schedule(place, day, method, archive);
-        tomorrow = Prayer.schedule(place, nextDate, method, archive);
+        today = Prayer.schedule(place, day, method, months || {});
+        tomorrow = Prayer.schedule(place, nextDate, method, months || {});
         const zoneName = ['WIB', 'WITA', 'WIT'][zone - 7];
         const height = (place.id ? '' : '≈ ') + Math.round(place.elevation) + ' m';
         const source = today?.source === 'static' ? 'Arsip Kemenag' : 'Hitung lokal';
         el('source').textContent = today ? [zoneName, height, source].join(' · ') :
             place.id ? 'Arsip hari ini tidak tersedia. Gunakan metode otomatis.' :
             'Arsip memerlukan pilihan kota. Untuk GPS, gunakan metode otomatis.';
+        if (method !== 'tiered' && place.id && !months) {
+            const status = archiveFailed ? 'Arsip gagal dimuat. Periksa koneksi.' : 'Memuat arsip…';
+            el('source').textContent = today ? el('source').textContent + ' · ' + status : status;
+        }
         el('prayer-list').replaceChildren();
         el('countdown-widget').classList.add('hidden');
     }

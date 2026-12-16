@@ -12,7 +12,6 @@
     <link rel="icon" href="icons/icon-192.svg">
     <script defer src="js/prayer.js"></script>
     <script defer src="data/cities.js"></script>
-    <script defer src="data/archive.js"></script>
     <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -23,6 +22,9 @@
                 <button id="btn-gps" title="Gunakan GPS"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1v5m0 12v5M1 12h5m12 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button>
                 <button id="btn-manual" title="Pilih Kota Manual"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0Q20 14 12 22ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
                 <button id="btn-qibla" title="Arah Kiblat"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7Z"/></svg></button>
+                <button id="btn-settings" title="Pengaturan" aria-label="Pengaturan" aria-haspopup="dialog">
+                    <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+                </button>
                 <button id="btn-theme" title="Ganti Tema"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a10 10 0 1 0 11 11Z"/></svg></button>
             </div>
         </header>
@@ -38,11 +40,6 @@
             </div>
 
             <div class="settings">
-                <select id="method" aria-label="Metode jadwal">
-                    <option value="tiered">Hitung lokal (tiered)</option>
-                    <option value="auto">Otomatis (auto)</option>
-                    <option value="static">Arsip Kemenag (static)</option>
-                </select>
                 <p id="source" role="status"></p>
             </div>
             <div id="countdown-widget" class="countdown-card hidden">
@@ -62,6 +59,23 @@
             <p>Memuat Jadwal Sholat...</p>
         </div>
     </div>
+
+    <dialog id="settings-modal" class="modal-card" aria-labelledby="settings-title">
+        <div class="modal-header">
+            <h3 id="settings-title">Pengaturan</h3>
+            <form method="dialog"><button class="btn-close" aria-label="Tutup">×</button></form>
+        </div>
+        <div class="modal-body">
+            <label for="method">Metode jadwal</label>
+            <select id="method" aria-label="Metode jadwal">
+                <option value="tiered">Hitung lokal (tiered)</option>
+                <option value="auto">Otomatis (auto)</option>
+                <option value="static">Arsip Kemenag (static)</option>
+            </select>
+            <p>Mode otomatis memakai arsip Kemenag jika tersedia dan menghitung secara lokal jika tidak.</p>
+            <p>Mode otomatis dan arsip memerlukan unduhan awal sekitar 3,5 MB.</p>
+        </div>
+    </dialog>
 
     <!-- Modal Cari Kota -->
     <div id="city-modal" class="modal-overlay hidden">
