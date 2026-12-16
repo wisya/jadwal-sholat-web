@@ -1,53 +1,35 @@
-const fs = require('fs');
-globalThis.adhan = {};
-const adhanCode = fs.readFileSync(__dirname + '/js/adhan.js', 'utf8');
-(new Function('module', adhanCode))(undefined);
-const adhan = globalThis.adhan;
+const assert = require('node:assert/strict');
+const Prayer = require('./js/prayer');
+const cities = require('./data/cities');
+const archive = require('./data/archive');
+const byId = new Map(cities.map(c => [c.id, c]));
+const jakarta = byId.get('3191');
+assert.equal(Prayer.nearest(cities, jakarta.lat, jakarta.lng).city.id, jakarta.id);
+assert.equal(Math.round(Prayer.qibla(jakarta)), 295);
+assert.equal(Prayer.schedule(jakarta, '2028-02-29', 'static', archive), null);
+assert.equal(Prayer.schedule(jakarta, '2028-02-29', 'auto', archive).source, 'tiered');
+assert.deepEqual(Object.values(Prayer.tiered(byId.get('1101'), '2025-01-01')).map(Prayer.format),
+    ['05:06','05:16','06:33','07:02','12:38','16:01','18:36','19:50']);
+const saved = id => Prayer.schedule(byId.get(id), '2026-01-01', 'auto', archive);
+assert.equal(saved('3191').source, 'static');
+assert.deepEqual(saved('3171'), saved('3191'));
+console.log('Tes lokal lulus');
 
-
-
-
-
-const date = new Date('2026-07-15T12:00:00+07:00'); // noon local time
-const coordinates = new adhan.Coordinates(-7.8014, 110.3644);
-
-const params = adhan.CalculationMethod.Other();
-params.fajrAngle = 20.0;
-params.ishaAngle = 18.0;
-params.madhab = adhan.Madhab.Shafi;
-params.adjustments.fajr = 2;
-params.adjustments.sunrise = -2;
-params.adjustments.dhuhr = 2;
-params.adjustments.asr = 2;
-params.adjustments.maghrib = 2;
-params.adjustments.isha = 2;
-
-const pt = new adhan.PrayerTimes(coordinates, date, params);
-const fmt = (d) => {
-    let h = d.getHours().toString().padStart(2, '0');
-    let m = d.getMinutes().toString().padStart(2, '0');
-    return `${h}:${m}`;
-};
-
-const offline = {
-    Subuh: fmt(pt.fajr),
-    Syuruq: fmt(pt.sunrise),
-    Dzuhur: fmt(pt.dhuhr),
-    Ashar: fmt(pt.asr),
-    Maghrib: fmt(pt.maghrib),
-    Isya: fmt(pt.isha)
-};
-
-const kemenag = {
-    Subuh: '04:33',
-    Syuruq: '05:50',
-    Dzuhur: '11:48',
-    Ashar: '15:08',
-    Maghrib: '17:39',
-    Isya: '18:52'
-};
-
-console.log("Perbandingan Jadwal (Tgl 15 Juli 2026) Koordinat -7.8014, 110.3644 vs API MyQuran (Kota Yogyakarta):");
-for (let p in kemenag) {
-    console.log(`- ${p}: Kemenag (${kemenag[p]}) vs Offline (${offline[p]})`);
+async function compare(file) {
+    const lines = require('node:readline').createInterface({input: require('node:fs').createReadStream(file)});
+    let count = 0;
+    for await (const line of lines) {
+        if (line.startsWith('id,')) continue;
+        const cols = line.split(',');
+        const date = cols.at(-9);
+        const times = Prayer.tiered(byId.get(cols[0]), date);
+        Prayer.fields.forEach((key, i) => {
+            const [h, m] = cols.at(i - 8).split(':').map(Number);
+            assert.equal(times[key], h * 60 + m, cols[0] + ' ' + date + ' ' + key);
+            count++;
+        });
+    }
+    assert.ok(count);
+    console.log(count, 'waktu cocok');
 }
+if (process.argv[2]) compare(process.argv[2]);
