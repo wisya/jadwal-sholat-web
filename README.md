@@ -1,95 +1,36 @@
-# 🕌 Jadwal Sholat Web (Indonesia)
+# Jadwal Sholat Web Indonesia
 
-Aplikasi Web Jadwal Sholat Indonesia yang presisi, ringan, dan **100% offline-first**. Dibuat menggunakan HTML5, CSS3, dan Vanilla JavaScript tanpa framework berat, serta didukung oleh algoritma kalkulasi astronomi [adhan.js](https://github.com/batoulapps/adhan-js) yang disesuaikan dengan standar **Kemenag RI**.
+Aplikasi HTML, CSS, dan JavaScript dari iOnline Studio. Pencarian kota, perhitungan jadwal, kalender Hijriah sipil, dan arah kiblat berjalan di peramban. Tidak ada panggilan API eksternal.
 
----
+## Menjalankan aplikasi
 
-## 🌟 Fitur Utama
+Jalankan `python3 -m http.server 8000` dari direktori ini, lalu buka http://localhost:8000. Untuk publikasi gunakan HTTPS. Setelah service worker selesai menyimpan semua berkas, termasuk arsip sekitar 3,5 MB, halaman dapat dimuat ulang tanpa koneksi selama cache masih tersedia.
 
-- 🕋 **Kalkulasi Waktu Sholat Offline & Presisi**
-  - Menggunakan metode kalkulasi astronomi offline tanpa bergantung pada API jadwal sholat eksternal.
-  - Parameter sesuai standar Kemenag RI: Sudut Subuh $20^\circ$, Sudut Isya $18^\circ$, Mazhab Syafi'i, dan Ikhtiyati $+2$ menit.
-  - **Koreksi Elevasi**: Otomatis memperhitungkan koreksi ketinggian dataran (Dip Angle) via Open-Meteo API untuk akurasi Syuruq & Maghrib.
+## Memilih jadwal
 
-- 📱 **Progressive Web App (PWA) & Full Offline**
-  - Dapat di-install langsung ke layar utama smartphone/desktop (*Add to Home Screen*).
-  - Dilengkapi *Service Worker* (`sw.js`) untuk menyimpan cache seluruh aset aplikasi sehingga tetap dapat diakses tanpa koneksi internet.
+- **tiered** adalah metode bawaan. Perhitungan mengikuti algoritma [jadwal-sholat-api](https://github.com/wisya/jadwal-sholat-api) dengan koreksi elevasi dan profil kota.
+- **static** menampilkan menit asli dari arsip SIHAT Kemenag untuk kota pilihan. Cakupan 2025–2026 berbeda menurut kota dan bulan. Jika hari berikutnya belum tersedia, hitung mundur setelah Isya disembunyikan.
+- **auto** memakai arsip jika ada dan menghitung secara lokal jika tidak tersedia.
 
-- 🏙️ **Modal Pencarian Kota & Quick Chips**
-  - Modal UI modern menggantikan `prompt()` native.
-  - Shortcut pilihan kota populer Indonesia (*Jakarta, Bandung, Surabaya, Yogyakarta, Medan, Makassar*).
-  - Integrasi lokasi otomatis via GPS Geolocation & Nominatim OpenStreetMap.
+Pilih ikon pin untuk mencari kabupaten atau kota. Tanggal dan hitung mundur mengikuti zona lokasi. Kalender Hijriah sipil dapat berbeda dari keputusan resmi.
 
-- 🧭 **Kompas Arah Kiblat & Garis Acuan Layar**
-  - Menghitung derajat arah Kiblat secara presisi dari lokasi pengguna ($0^\circ$ Utara, $90^\circ$ Timur, $180^\circ$ Selatan, $270^\circ$ Barat).
-  - Dilengkapi **Garis Acuan Layar (Crosshair)** vertikal & horisontal yang statis tegak lurus dengan bingkai layar HP/browser.
-  - Opsi *Live Sensor Kompas HP* (`DeviceOrientation`) untuk memutar piringan kompas di mobile browser.
+Saat belum ada kota tersimpan, aplikasi menampilkan Jakarta sambil meminta lokasi. GPS memakai koordinat perangkat untuk perhitungan dan kiblat. Zona waktu serta estimasi elevasi berasal dari titik acuan terdekat, tanpa pemeriksaan batas administratif. Lokasi lebih dari 300 km dari semua titik diabaikan. Mode static memerlukan pilihan kota manual. Ketersediaan GPS dan sensor kompas bergantung pada perangkat dan izin pengguna.
 
-- 🌙 **Dark Mode (Tema Gelap)**
-  - Toggle mudah via ikon Bulan/Matahari di AppBar.
-  - Otomatis mendeteksi preferensi sistem (`prefers-color-scheme`) dan menyimpan pilihan tema di `localStorage`.
-  - Kontras teks tinggi yang nyaman untuk penggunaan malam hari.
+## Memperbarui data dan menguji
 
-- ⏱️ **Countdown Timer Pintar**
-  - Hitung mundur real-time menuju waktu sholat berikutnya.
-  - Otomatis beralih menghitung mundur ke **Subuh hari esok** ketika waktu Isya hari ini telah lewat.
+Jalankan dari direktori web dengan salinan repo API di komputer yang sama.
 
-- 📅 **Kalender Masehi & Hijriah**
-  - Format tanggal Masehi Indonesia (`id-ID`).
-  - Format tanggal Hijriah (*Umm al-Qura*) dengan workaround cerdas penanganan bug ICU translasi di Chrome Android.
-
----
-
-## 📁 Struktur Project
-
-```
-jadwal-sholat-web/
-├── index.html              # Halaman utama aplikasi (PWA, Theme, Modals, Kiblat UI)
-├── privacy-policy.html     # Kebijakan Privasi aplikasi
-├── manifest.json           # Web App Manifest (PWA configuration)
-├── sw.js                   # Service Worker (Full offline caching strategy)
-├── compare.js              # Script pengujian & validasi offline vs data Kemenag (Node.js)
-├── README.md               # Dokumentasi resmi project
-├── css/
-│   └── style.css           # Custom CSS (Design system, variables, Dark mode, Animations)
-├── js/
-│   ├── adhan.js             # Library astronomi adhan.js (UMD)
-│   └── app.js               # Logika utama (Prayers, Modals, Compass, PWA, Theme)
-└── icons/
-    ├── icon-192.svg        # PWA Icon (192x192)
-    └── icon-512.svg        # PWA Icon (512x512)
+```sh
+python3 tools/sync.py ../jadwal-sholat-api
+node compare.js
 ```
 
----
+Skrip membaca data/cities.json dan data/sihat.zip tanpa jaringan. Naikkan versi CACHE di sw.js setiap merilis perubahan aset atau data. Repo API dan Node.js hanya diperlukan untuk sinkronisasi dan pengujian masing-masing.
 
-## 🚀 Cara Menjalankan Secara Lokal
+Untuk membandingkan dengan ekspor tiered Go, jalankan `node compare.js /path/jadwal.csv`. Urutan kolom adalah id, lokasi, tanggal (YYYY-MM-DD), imsak, subuh, terbit, dhuha, dzuhur, ashar, maghrib, isya (HH:mm).
 
-1. **Clone Repositori**:
-   ```bash
-   git clone https://github.com/wisya/jadwal-sholat-web.git
-   cd jadwal-sholat-web
-   ```
+## Sumber
 
-2. **Jalankan Web Server Lokal**:
-   Anda bisa menggunakan HTTP server sederhana (seperti `npx serve`, Live Server VS Code, atau Python `http.server`):
-   ```bash
-   npx serve .
-   # ATAU
-   python3 -m http.server 8000
-   ```
+Koordinat dan arsip dari SIHAT Kemenag melalui jadwal-sholat-api. Kode wilayah dari [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) dengan [lisensi wilayah](data/LICENSE-wilayah.txt). Elevasi titik kota dari Copernicus DEM GLO-30.
 
-3. **Buka di Browser**:
-   Akses `http://localhost:8000` di browser Anda.
-
-4. **Uji Coba Script Validasi (Node.js)**:
-   ```bash
-   node compare.js
-   ```
-
----
-
-## 📄 Lisensi & Kredit
-
-- **Pengembang**: **iOnline Studio**
-- **Library Astronomi**: [adhan-js](https://github.com/batoulapps/adhan-js) oleh Batoul Apps.
-- **Ikon & Font**: Google Fonts (Roboto) & Font Awesome 6.4.
+> Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

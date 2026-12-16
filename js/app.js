@@ -7,19 +7,31 @@ const prayers = [
   { key: 'isha', label: 'Isya', icon: '<svg width="28" height="28" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M240,96a8,8,0,0,1-8,8H216v16a8,8,0,0,1-16,0V104H184a8,8,0,0,1,0-16h16V72a8,8,0,0,1,16,0V88h16A8,8,0,0,1,240,96ZM144,56h8v8a8,8,0,0,0,16,0V56h8a8,8,0,0,0,0-16h-8V32a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16Zm72.77,97a8,8,0,0,1,1.43,8A96,96,0,1,1,95.07,37.8a8,8,0,0,1,10.6,9.06A88.07,88.07,0,0,0,209.14,150.33,8,8,0,0,1,216.77,153Zm-19.39,14.88c-1.79.09-3.59.14-5.38.14A104.11,104.11,0,0,1,88,64c0-1.79,0-3.59.14-5.38A80,80,0,1,0,197.38,167.86Z"/></svg>' }
 ];
 
-let timerInterval;
+const el = id => document.getElementById(id);
+let requestId = 0;
+let day, today, tomorrow, previousKey;
 let currentCoordinates = null;
-let currentParams = null;
+
 let orientationHandler = null;
 
 function init() {
     registerServiceWorker();
     setupTheme();
-    setupDates();
+
     setupEvents();
     setupModalEvents();
     setupQiblaModalEvents();
-    getLocation();
+    const method = el('method');
+    method.value = localStorage.getItem('method') || 'tiered';
+    method.onchange = () => {
+        localStorage.setItem('method', method.value);
+        setPlace(currentCoordinates);
+    };
+    const saved = cities.find(c => c.id === localStorage.getItem('city'));
+    setPlace(saved || cities.find(c => c.id === '3191'));
+    if (!saved) getLocation();
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
 }
 
 function registerServiceWorker() {
@@ -36,7 +48,7 @@ function setupTheme() {
     const btnTheme = document.getElementById('btn-theme');
     const savedTheme = localStorage.getItem('theme');
     const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
+
     let isDark = savedTheme === 'dark' || (!savedTheme && systemPrefersDark);
     applyTheme(isDark);
 
@@ -48,39 +60,8 @@ function setupTheme() {
 }
 
 function applyTheme(isDark) {
-    const btnThemeIcon = document.querySelector('#btn-theme i');
-    if (isDark) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        if (btnThemeIcon) btnThemeIcon.className = 'fas fa-sun';
-    } else {
-        document.documentElement.removeAttribute('data-theme');
-        if (btnThemeIcon) btnThemeIcon.className = 'fas fa-moon';
-    }
-}
-
-function setupDates() {
-    const today = new Date();
-    
-    // Gregorian Date
-    const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-    document.getElementById('gregorian-date').innerText = today.toLocaleDateString('id-ID', options);
-
-    // Fix Hijri Date untuk Chrome Android (mengatasi bug 'Februari 1448 SM')
-    const hijriParts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { 
-        day: 'numeric', month: 'numeric', year: 'numeric' 
-    }).formatToParts(today);
-    
-    const hDay = hijriParts.find(p => p.type === 'day').value;
-    const hMonthIndex = parseInt(hijriParts.find(p => p.type === 'month').value) - 1;
-    const hYear = hijriParts.find(p => p.type === 'year').value;
-    
-    const hijriMonths = [
-        "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", 
-        "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban", 
-        "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah"
-    ];
-    
-    document.getElementById('hijri-date').innerText = `${hDay} ${hijriMonths[hMonthIndex]} ${hYear} H`;
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    el('btn-theme').setAttribute('aria-pressed', String(isDark));
 }
 
 function setupEvents() {
@@ -93,7 +74,7 @@ function setupQiblaModalEvents() {
     const modal = document.getElementById('qibla-modal');
     const btnClose = document.getElementById('btn-close-qibla');
     const chkLive = document.getElementById('chk-live-compass');
-    
+
     btnClose.addEventListener('click', closeQiblaModal);
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeQiblaModal();
@@ -114,7 +95,7 @@ function setupQiblaModalEvents() {
 
 function getQiblaDirectionDescription(angle) {
     const deg = Math.round(angle * 10) / 10;
-    
+
     if (deg >= 337.5 || deg < 22.5) {
         return `Utara (${deg}°)`;
     } else if (deg >= 22.5 && deg < 67.5) {
@@ -149,7 +130,7 @@ function openQiblaModal() {
     }
     const modal = document.getElementById('qibla-modal');
     modal.classList.remove('hidden');
-    
+
     // Reset kompas ke posisi statis (Utara = Atas)
     const compassDial = document.getElementById('compass-dial');
     if (compassDial) compassDial.style.transform = 'rotate(0deg)';
@@ -157,9 +138,9 @@ function openQiblaModal() {
     // Reset toggle live sensor
     const chkLive = document.getElementById('chk-live-compass');
     if (chkLive) chkLive.checked = false;
-    
-    // Hitung derajat Kiblat dari adhan.js (0° Utara, 90° Timur, 180° Selatan, 270° Barat)
-    const qiblaAngle = adhan.Qibla(currentCoordinates);
+
+    // Hitung derajat Kiblat (0° Utara, 90° Timur, 180° Selatan, 270° Barat)
+    const qiblaAngle = Prayer.qibla(currentCoordinates);
     const roundedQibla = Math.round(qiblaAngle * 10) / 10;
     document.getElementById('qibla-degree').innerText = `${roundedQibla}°`;
 
@@ -168,11 +149,11 @@ function openQiblaModal() {
     if (qiblaDirText) {
         qiblaDirText.innerText = getQiblaDirectionDescription(qiblaAngle);
     }
-    
+
     // Posisikan ikon Ka'bah & Garis Penunjuk dari pusat kompas (radius 78px)
     const kaabaPointer = document.getElementById('kaaba-pointer');
     const qiblaLine = document.getElementById('qibla-pointer-line');
-    
+
     if (kaabaPointer) {
         kaabaPointer.style.transform = `rotate(${qiblaAngle}deg) translateY(-78px) rotate(-${qiblaAngle}deg)`;
     }
@@ -189,7 +170,7 @@ function closeQiblaModal() {
 
 function startCompassSensor() {
     const compassDial = document.getElementById('compass-dial');
-    
+
     orientationHandler = (event) => {
         let heading = null;
         if (event.webkitCompassHeading) {
@@ -197,7 +178,7 @@ function startCompassSensor() {
         } else if (event.alpha !== null && event.alpha !== undefined) {
             heading = 360 - event.alpha; // Android Chrome
         }
-        
+
         if (heading !== null && compassDial) {
             compassDial.style.transform = `rotate(-${heading}deg)`;
         }
@@ -225,187 +206,135 @@ function setupModalEvents() {
     const chipBtns = document.querySelectorAll('.chip-btn');
 
     btnClose.addEventListener('click', closeModal);
-    
+
     // Close modal when clicking outside content
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
     });
 
-    cityForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const city = cityInput.value.trim();
-        if (city) {
-            closeModal();
-            getCityCoordinates(city);
-        }
-    });
+    function choose(city) {
+        requestId++;
+        localStorage.setItem('city', city.id);
+        closeModal();
+        setPlace(city);
+    }
 
+    function search() {
+        const query = cityInput.value.trim().toUpperCase().replace(/^KABUPATEN /, 'KAB. ');
+        const matches = query ? cities.filter(c =>
+            [c.lokasi, c.alias, c.provinsi, c.id].some(v => v?.includes(query))) : [];
+        const results = el('city-results');
+        results.replaceChildren();
+        if (query && !matches.length) results.textContent = 'Kota tidak ditemukan';
+        for (const city of matches) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = city.lokasi + ' · ' + city.provinsi;
+            button.onclick = () => choose(city);
+            results.append(button);
+        }
+        return matches;
+    }
+    cityInput.oninput = search;
+    cityForm.onsubmit = event => {
+        event.preventDefault();
+        const matches = search();
+        if (matches.length === 1) choose(matches[0]);
+    };
     chipBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const city = btn.getAttribute('data-city');
-            cityInput.value = city;
-            closeModal();
-            getCityCoordinates(city);
-        });
+        btn.onclick = () => choose(cities.find(c => c.lokasi === 'KOTA ' + btn.dataset.city.toUpperCase()));
     });
 }
 
 function openModal() {
-    const modal = document.getElementById('city-modal');
-    const cityInput = document.getElementById('city-input');
-    modal.classList.remove('hidden');
-    cityInput.focus();
+    el('city-modal').classList.remove('hidden');
+    el('city-input').select();
 }
 
 function closeModal() {
-    const modal = document.getElementById('city-modal');
-    modal.classList.add('hidden');
+    el('city-modal').classList.add('hidden');
 }
 
-function showLoading(show) {
-    if (show) {
-        document.getElementById('loading').classList.remove('hidden');
-        document.getElementById('content').classList.add('hidden');
-    } else {
-        document.getElementById('loading').classList.add('hidden');
-        document.getElementById('content').classList.remove('hidden');
-    }
-}
-
-function getLocation() {
-    showLoading(true);
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const lat = position.coords.latitude;
-                const lng = position.coords.longitude;
-                fetchCityName(lat, lng);
-                calculatePrayers(lat, lng);
-            },
-            (error) => {
-                alert("Gagal mendapatkan lokasi GPS. Menggunakan Jakarta sebagai default.");
-                const lat = -6.2088;
-                const lng = 106.8456;
-                document.getElementById('city-name').innerText = "Jakarta (Default)";
-                calculatePrayers(lat, lng);
-            },
-            { timeout: 10000 }
-        );
-    } else {
-        alert("Browser tidak mendukung Geolocation.");
-    }
-}
-
-async function getCityCoordinates(city) {
-    showLoading(true);
-    try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city)}`);
-        const data = await response.json();
-        if (data && data.length > 0) {
-            const lat = parseFloat(data[0].lat);
-            const lng = parseFloat(data[0].lon);
-            document.getElementById('city-name').innerText = city;
-            calculatePrayers(lat, lng);
-        } else {
-            alert("Kota tidak ditemukan.");
-            showLoading(false);
-        }
-    } catch (e) {
-        alert("Gagal mencari kota.");
-        showLoading(false);
-    }
-}
-
-async function fetchCityName(lat, lng) {
-    try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
-        const data = await response.json();
-        let city = data.address.city || data.address.town || data.address.village || data.address.county || "Lokasi Anda";
-        document.getElementById('city-name').innerText = city;
-    } catch (e) {
-        document.getElementById('city-name').innerText = "Lokasi Anda";
-    }
-}
-
-async function calculatePrayers(lat, lng) {
-    const date = new Date();
-    currentCoordinates = new adhan.Coordinates(lat, lng);
-    
-    // Ambil data ketinggian/elevasi dari API gratis (Open-Meteo)
-    let elevation = 0;
-    try {
-        const evRes = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`);
-        const evData = await evRes.json();
-        if (evData.elevation && evData.elevation.length > 0) {
-            elevation = evData.elevation[0];
-        }
-    } catch (e) {
-        console.warn("Gagal mengambil data elevasi, menggunakan 0 mdpl.", e);
-    }
-
-    // Hitung Koreksi Elevasi
-    let elevationCorrection = 0;
-    if (elevation > 0) {
-        let dipAngle = 0.0347 * Math.sqrt(elevation);
-        elevationCorrection = Math.round(dipAngle * 4); 
-    }
-    
-    currentParams = adhan.CalculationMethod.Other();
-    currentParams.fajrAngle = 20.0;
-    currentParams.ishaAngle = 18.0;
-    currentParams.madhab = adhan.Madhab.Shafi;
-    
-    // Terapkan Ikhtiyati Kemenag (+2 Menit) beserta Koreksi Elevasi untuk Syuruq & Maghrib
-    currentParams.adjustments.fajr = 2;
-    currentParams.adjustments.sunrise = -2 - elevationCorrection; 
-    currentParams.adjustments.dhuhr = 2;
-    currentParams.adjustments.asr = 2;
-    currentParams.adjustments.maghrib = 2 + elevationCorrection; 
-    currentParams.adjustments.isha = 2;
-    
-    const prayerTimes = new adhan.PrayerTimes(currentCoordinates, date, currentParams);
-    
-    const times = {
-        fajr: prayerTimes.fajr,
-        sunrise: prayerTimes.sunrise,
-        dhuhr: prayerTimes.dhuhr,
-        asr: prayerTimes.asr,
-        maghrib: prayerTimes.maghrib,
-        isha: prayerTimes.isha
-    };
-
-    renderPrayerList(times, prayerTimes);
-    setupCountdown(prayerTimes);
-    showLoading(false);
-}
-
-function formatTime(dateObj) {
-    if (!dateObj) return "--:--";
-    let h = dateObj.getHours().toString().padStart(2, '0');
-    let m = dateObj.getMinutes().toString().padStart(2, '0');
-    return `${h}:${m}`;
-}
-
-function getActivePrayerKey(prayerTimes) {
-    if (!prayerTimes) return 'none';
-    let activeKey = prayerTimes.currentPrayer();
-    if (activeKey === 'sunrise') {
-        const now = new Date();
-        const diffMs = now.getTime() - prayerTimes.sunrise.getTime();
-        // Syuruq hanya aktif selama 15 menit setelah waktu syuruq tiba
-        if (diffMs > 15 * 60 * 1000) {
-            activeKey = 'none';
+function getLocation(event) {
+    const token = ++requestId;
+    function failed() {
+        if (token === requestId && event) {
+            alert('Lokasi tidak tersedia. Silakan pilih kota di Indonesia.');
+            openModal();
         }
     }
-    return activeKey;
+    if (!navigator.geolocation) return failed();
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+        if (token !== requestId) return;
+        const {latitude: lat, longitude: lng} = coords;
+        const {city, km} = Prayer.nearest(cities, lat, lng);
+        if (km > 300) return failed();
+        localStorage.removeItem('city');
+        setPlace({lat, lng, timezone: city.timezone, elevation: city.elevation,
+            lokasi: 'GPS · dekat ' + city.lokasi});
+    }, failed, {timeout: 10000, maximumAge: 60000});
 }
 
-function renderPrayerList(times, prayerTimes) {
+function setPlace(place) {
+    currentCoordinates = place;
+    el('city-name').textContent = place.lokasi;
+    el('loading').classList.add('hidden');
+    el('content').classList.remove('hidden');
+    day = null;
+    tick();
+}
+
+function tick() {
+    const place = currentCoordinates;
+    const zone = Prayer.zones[place.timezone];
+    const now = new Date(Date.now() + zone * 3600000);
+    const date = now.toISOString().slice(0, 10);
+    if (date !== day) {
+        day = date;
+        previousKey = undefined;
+        const options = {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'};
+        el('gregorian-date').textContent = now.toLocaleDateString('id-ID', {...options, weekday:'long'});
+        el('hijri-date').textContent = now.toLocaleDateString('id-ID-u-ca-islamic-civil', options);
+        const method = el('method').value;
+        const nextDate = new Date(+now + 86400000).toISOString().slice(0, 10);
+        today = Prayer.schedule(place, day, method, archive);
+        tomorrow = Prayer.schedule(place, nextDate, method, archive);
+        const zoneName = ['WIB', 'WITA', 'WIT'][zone - 7];
+        const height = (place.id ? '' : '≈ ') + Math.round(place.elevation) + ' m';
+        const source = today?.source === 'static' ? 'Arsip Kemenag' : 'Hitung lokal';
+        el('source').textContent = today ? [zoneName, height, source].join(' · ') :
+            place.id ? 'Arsip hari ini tidak tersedia. Gunakan metode otomatis.' :
+            'Arsip memerlukan pilihan kota. Untuk GPS, gunakan metode otomatis.';
+        el('prayer-list').replaceChildren();
+        el('countdown-widget').classList.add('hidden');
+    }
+    if (!today) return;
+    const seconds = Math.floor((+now % 86400000) / 1000);
+    const times = today.times;
+    const index = prayers.findIndex(p => times[p.key] * 60 > seconds);
+    let active = index === -1 ? 'isha' : prayers[index - 1]?.key || null;
+    if (active === 'sunrise' && seconds >= (times.sunrise + 15) * 60) active = null;
+    if (active !== previousKey) {
+        renderPrayerList(times, active);
+        previousKey = active;
+    }
+    if (index === -1 && !tomorrow) {
+        el('countdown-widget').classList.add('hidden');
+        return;
+    }
+    const next = index === -1 ? prayers[0] : prayers[index];
+    const target = index === -1 ? 1440 + tomorrow.times.fajr : times[next.key];
+    el('countdown-widget').classList.remove('hidden');
+    el('next-prayer-name').textContent = 'Menuju ' + next.label;
+    el('countdown-timer').textContent = new Date((target * 60 - seconds) * 1000).toISOString().slice(11, 19);
+}
+
+function renderPrayerList(times, activeKey) {
     const list = document.getElementById('prayer-list');
     list.innerHTML = '';
-    
-    const activeKey = getActivePrayerKey(prayerTimes);
-    
+
+
+
     prayers.forEach(p => {
         const pTime = times[p.key];
         const isActive = (p.key === activeKey);
@@ -417,68 +346,10 @@ function renderPrayerList(times, prayerTimes) {
                 ${p.label}
                 ${isActive ? '<span class="active-badge">Sekarang</span>' : ''}
             </div>
-            <div class="prayer-time">${formatTime(pTime)}</div>
+            <div class="prayer-time">${Prayer.format(pTime)}</div>
         `;
         list.appendChild(card);
     });
 }
 
-function setupCountdown(prayerTimes) {
-    if (timerInterval) clearInterval(timerInterval);
-    
-    function update() {
-        let next = prayerTimes.nextPrayer();
-        let nextTime;
-        let pName;
-        
-        if (next === 'none') {
-            // Setelah Isya, target berikutnya adalah Subuh hari esok
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            const tomorrowPrayerTimes = new adhan.PrayerTimes(currentCoordinates, tomorrow, currentParams);
-            nextTime = tomorrowPrayerTimes.fajr;
-            pName = 'Subuh (Besok)';
-        } else {
-            nextTime = prayerTimes.timeForPrayer(next);
-            const pObj = prayers.find(p => p.key === next);
-            pName = pObj ? pObj.label : next;
-        }
-        
-        document.getElementById('countdown-widget').classList.remove('hidden');
-        document.getElementById('next-prayer-name').innerText = pName;
-        
-        const now = new Date();
-        const diff = nextTime.getTime() - now.getTime();
-        
-        if (diff <= 0) {
-            // Refresh kalkulasi jika waktu sholat telah lewat
-            calculatePrayers(currentCoordinates.latitude, currentCoordinates.longitude);
-            return;
-        }
-        
-        let s = Math.floor(diff / 1000);
-        let m = Math.floor(s / 60);
-        let h = Math.floor(m / 60);
-        s = s % 60;
-        m = m % 60;
-        
-        document.getElementById('countdown-timer').innerText = 
-            `-${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
-            
-        // Re-render list bila status waktu sholat aktif berubah
-        renderPrayerList({
-            fajr: prayerTimes.fajr,
-            sunrise: prayerTimes.sunrise,
-            dhuhr: prayerTimes.dhuhr,
-            asr: prayerTimes.asr,
-            maghrib: prayerTimes.maghrib,
-            isha: prayerTimes.isha
-        }, prayerTimes);
-    }
-    
-    update();
-    timerInterval = setInterval(update, 1000);
-}
-
 document.addEventListener('DOMContentLoaded', init);
-

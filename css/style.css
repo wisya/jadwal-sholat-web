@@ -43,7 +43,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Roboto', sans-serif;
+    font-family: system-ui, sans-serif;
 }
 
 body {
@@ -596,3 +596,33 @@ body {
     border-radius: 10px;
 }
 
+
+.symbol {
+    width: 1em;
+    height: 1em;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.actions { display: flex; }
+.settings { text-align: center; padding: 0 12px 14px; }
+#method, #city-results button {
+    background: var(--surface-variant);
+    color: var(--text-primary);
+    border: none;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+#source { margin-top: 6px; font-size: 14px; }
+#city-results { max-height: 30vh; overflow-y: auto; }
+#city-results button { display: block; width: 100%; margin-top: 5px; text-align: left; }
+#city-results button:hover { background: var(--primary-container); color: var(--on-primary-container); }
+#city-modal .modal-card { max-height: 90dvh; overflow-y: auto; }
+@media (max-width: 375px) {
+    .app-bar .actions button { padding: 9px; }
+    .app-bar h1 { font-size: 17px; }
+}
