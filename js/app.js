@@ -337,12 +337,13 @@ function tick() {
         const zoneName = ['WIB', 'WITA', 'WIT'][zone - 7];
         const height = (place.id ? '' : '≈ ') + Math.round(place.elevation) + ' m';
         const source = today?.source === 'static' ? 'Arsip Kemenag' : 'Hitung lokal';
-        el('source').textContent = today ? [zoneName, height, source].join(' · ') :
+        el('source').textContent = [zoneName, height, today && source].filter(Boolean).join(' · ');
+        el('schedule-status').textContent = today ? '' :
             place.id ? 'Arsip hari ini tidak tersedia. Gunakan metode otomatis.' :
             'Arsip memerlukan pilihan kota. Untuk GPS, gunakan metode otomatis.';
         if (method !== 'tiered' && place.id && !months) {
             const status = archiveFailed ? 'Arsip gagal dimuat. Periksa koneksi.' : 'Memuat arsip…';
-            el('source').textContent = today ? el('source').textContent + ' · ' + status : status;
+            el('schedule-status').textContent = status;
         }
         el('prayer-list').replaceChildren();
         el('countdown-widget').classList.add('hidden');

@@ -608,7 +608,7 @@ body {
     stroke-linejoin: round;
 }
 .actions { display: flex; }
-.settings { text-align: center; padding: 0 12px 14px; }
+#schedule-status:not(:empty) { text-align: center; padding: 0 12px 14px; }
 #method, #city-results button {
     background: var(--surface-variant);
     color: var(--text-primary);
@@ -617,7 +617,7 @@ body {
     border-radius: 10px;
     cursor: pointer;
 }
-#source { margin-top: 6px; font-size: 14px; }
+#settings-modal #source { margin-bottom: 12px; font-weight: 600; color: var(--primary); font-size: 14px; }
 #city-results { max-height: 30vh; overflow-y: auto; }
 #city-results button { display: block; width: 100%; margin-top: 5px; text-align: left; }
 #city-results button:hover { background: var(--primary-container); color: var(--on-primary-container); }
