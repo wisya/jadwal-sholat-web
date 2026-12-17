@@ -1,4 +1,4 @@
-const CACHE = 'jadwal-sholat-v5';
+const CACHE = 'jadwal-sholat-v6';
 const assets = [
     './', './index.html', './privacy-policy.html', './manifest.json',
     './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',

@@ -457,9 +457,10 @@ body {
     border: 6px solid var(--primary);
     position: relative;
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
     overflow: hidden;
 }
+
+.compass-dial.live { transition: transform 120ms ease-out; }
 
 .crosshair-v {
     position: absolute;

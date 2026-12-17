@@ -12,7 +12,7 @@ let requestId = 0;
 let day, today, tomorrow, previousKey;
 let currentCoordinates = null;
 
-let orientationHandler = null;
+let compassSession = null;
 
 function init() {
     registerServiceWorker();
@@ -84,17 +84,10 @@ function setupQiblaModalEvents() {
         if (e.target === modal) closeQiblaModal();
     });
 
-    if (chkLive) {
-        chkLive.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                startCompassSensor();
-            } else {
-                stopCompassSensor();
-                const compassDial = document.getElementById('compass-dial');
-                if (compassDial) compassDial.style.transform = 'rotate(0deg)';
-            }
-        });
-    }
+    chkLive.addEventListener('change', () => {
+        if (chkLive.checked) startCompassSensor();
+        else stopCompassSensor();
+    });
 }
 
 function getQiblaDirectionDescription(angle) {
@@ -135,13 +128,7 @@ function openQiblaModal() {
     const modal = document.getElementById('qibla-modal');
     modal.classList.remove('hidden');
 
-    // Reset kompas ke posisi statis (Utara = Atas)
-    const compassDial = document.getElementById('compass-dial');
-    if (compassDial) compassDial.style.transform = 'rotate(0deg)';
-
-    // Reset toggle live sensor
-    const chkLive = document.getElementById('chk-live-compass');
-    if (chkLive) chkLive.checked = false;
+    stopCompassSensor();
 
     // Hitung derajat Kiblat (0° Utara, 90° Timur, 180° Selatan, 270° Barat)
     const qiblaAngle = Prayer.qibla(currentCoordinates);
@@ -172,35 +159,70 @@ function closeQiblaModal() {
     stopCompassSensor();
 }
 
-function startCompassSensor() {
-    const compassDial = document.getElementById('compass-dial');
+async function startCompassSensor() {
+    const session = new AbortController();
+    compassSession = session;
+    const {signal} = session;
+    const status = el('compass-status');
+    const dial = el('compass-dial');
+    status.textContent = 'Menunggu arah utara dari sensor…';
 
-    orientationHandler = (event) => {
-        let heading = null;
-        if (event.webkitCompassHeading) {
-            heading = event.webkitCompassHeading; // iOS Safari
-        } else if (event.alpha !== null && event.alpha !== undefined) {
-            heading = 360 - event.alpha; // Android Chrome
-        }
-
-        if (heading !== null && compassDial) {
-            compassDial.style.transform = `rotate(-${heading}deg)`;
-        }
-    };
-
-    if (window.DeviceOrientationEvent) {
-        window.addEventListener('deviceorientation', orientationHandler, true);
+    function fail(message) {
+        if (signal.aborted) return;
+        stopCompassSensor();
+        status.textContent = message + ' Mode statis, utara di atas.';
     }
+
+    const orientation = window.DeviceOrientationEvent;
+    if (!orientation) return fail('Sensor tidak didukung browser ini.');
+    if (typeof orientation.requestPermission === 'function') {
+        try {
+            const permission = await orientation.requestPermission(true);
+            if (permission !== 'granted') return fail('Izin sensor ditolak.');
+        } catch {
+            return fail('Tidak dapat mengakses sensor.');
+        }
+        if (signal.aborted) return;
+    }
+
+    const timeout = setTimeout(() => fail('Arah utara tidak tersedia.'), 5000);
+    signal.addEventListener('abort', () => clearTimeout(timeout));
+    let rotation = 0;
+    let source = null;
+    function update(event) {
+        // Relative alpha can start at any heading and cannot locate north.
+        const safari = Number.isFinite(event.webkitCompassHeading);
+        const absolute = event.type === 'deviceorientationabsolute' || event.absolute === true;
+        if (safari && (event.webkitCompassHeading < 0 || event.webkitCompassAccuracy < 0)) return;
+        if (!safari && (!absolute || !Number.isFinite(event.alpha))) return;
+        const type = safari ? 'webkit' : event.type;
+        if (source && type !== source) return;
+        if (!source) {
+            source = type;
+            clearTimeout(timeout);
+            status.textContent = 'Pegang HP mendatar. Putar hingga ikon Ka’bah mengarah ke atas.';
+            dial.classList.add('live');
+        }
+        const screenAngle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+        const target = (safari ? -event.webkitCompassHeading : event.alpha) - screenAngle;
+        // Preserve completed turns so CSS always animates along the shorter arc.
+        const delta = (target - rotation) % 360;
+        rotation += delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
+        dial.style.transform = `rotate(${rotation}deg)`;
+    }
+    window.addEventListener('deviceorientationabsolute', update, {signal});
+    window.addEventListener('deviceorientation', update, {signal});
 }
 
 function stopCompassSensor() {
-    if (orientationHandler && window.DeviceOrientationEvent) {
-        window.removeEventListener('deviceorientation', orientationHandler, true);
-        orientationHandler = null;
-    }
+    compassSession?.abort();
+    compassSession = null;
+    el('chk-live-compass').checked = false;
+    const dial = el('compass-dial');
+    dial.classList.remove('live');
+    dial.style.transform = 'rotate(0deg)';
+    el('compass-status').textContent = 'Mode statis, utara di atas, timur di kanan, selatan di bawah, barat di kiri.';
 }
-
-
 
 function setupModalEvents() {
     const modal = document.getElementById('city-modal');
