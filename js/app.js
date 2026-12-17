@@ -33,7 +33,10 @@ function init() {
     };
     const saved = cities.find(c => c.id === localStorage.getItem('city'));
     setPlace(saved || cities.find(c => c.id === '3191'));
-    if (!saved) getLocation();
+    if (!saved) {
+        locationNotice('Menunggu GPS. Jadwal sementara memakai Jakarta.');
+        getLocation();
+    }
     setInterval(tick, 1000);
     document.addEventListener('visibilitychange', tick);
 }
@@ -240,6 +243,7 @@ function setupModalEvents() {
 
     function choose(city) {
         requestId++;
+        locationNotice('');
         localStorage.setItem('city', city.id);
         closeModal();
         setPlace(city);
@@ -281,10 +285,18 @@ function closeModal() {
     el('city-modal').classList.add('hidden');
 }
 
+function locationNotice(message) {
+    const notice = el('location-status');
+    notice.textContent = message;
+    notice.hidden = !message;
+}
+
 function getLocation(event) {
     const token = ++requestId;
     function failed() {
-        if (token === requestId && event) {
+        if (token !== requestId) return;
+        locationNotice('GPS tidak tersedia. Jadwal memakai ' + currentCoordinates.lokasi + '. Pilih kota jika perlu.');
+        if (event) {
             alert('Lokasi tidak tersedia. Silakan pilih kota di Indonesia.');
             openModal();
         }
@@ -302,6 +314,7 @@ function getLocation(event) {
 }
 
 function setPlace(place) {
+    if (place !== currentCoordinates) locationNotice('');
     currentCoordinates = place;
     el('city-name').textContent = place.lokasi;
     el('loading').classList.add('hidden');
