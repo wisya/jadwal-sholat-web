@@ -54,3 +54,21 @@ async function test() {
     console.log('Offline migration and archive integrity OK');
 }
 test().catch(e => { console.error(e); process.exitCode = 1; });
+
+// Automatic GPS failure must leave the fallback city visible. A stale callback
+// must never replace a subsequent manual selection.
+const status = {};
+let fail;
+const page = vm.createContext({
+    window: {addEventListener() {}},
+    document: {addEventListener() {}, getElementById: () => status},
+    navigator: {geolocation: {getCurrentPosition(_, error) { fail = error; }}}
+});
+vm.runInContext(fs.readFileSync('js/app.js','utf8'), page);
+vm.runInContext("currentCoordinates = {lokasi:'Jakarta'}; getLocation()", page);
+fail();
+assert.match(status.textContent, /Jakarta/);
+assert.equal(status.hidden, false);
+vm.runInContext("getLocation(); requestId++; locationNotice('')", page);
+fail();
+assert.equal(status.hidden, true);
