@@ -11,7 +11,7 @@ Jalankan `python3 -m http.server 8000` dari direktori ini, lalu buka http://loca
 Buka Pengaturan untuk mengubah metode. Pilihan disimpan di peramban. Arsip sekitar 3,5 MB hanya dimuat untuk kota pada mode auto atau static dan disimpan oleh service worker untuk penggunaan offline.
 
 - **tiered** adalah metode bawaan. Perhitungan mengikuti algoritma [jadwal-sholat-api](https://github.com/wisya/jadwal-sholat-api) dengan koreksi elevasi dan profil kota.
-- **static** menampilkan menit asli dari arsip SIHAT Kemenag untuk kota pilihan. Cakupan 2025–2026 berbeda menurut kota dan bulan. Jika hari berikutnya belum tersedia, hitung mundur setelah Isya disembunyikan.
+- **static** menampilkan menit asli dari arsip SIHAT Kemenag untuk kota pilihan. Arsip lengkap untuk 2026–2029 dan Juni 2025. Bulan lain pada 2025 tersedia untuk 15 lokasi. Jika hari berikutnya belum tersedia, hitung mundur setelah Isya disembunyikan.
 - **auto** memakai arsip jika ada dan menghitung secara lokal jika tidak tersedia.
 
 Pilih ikon pin untuk mencari kabupaten atau kota. Tanggal dan hitung mundur mengikuti zona lokasi. Kalender Hijriah sipil dapat berbeda dari keputusan resmi.

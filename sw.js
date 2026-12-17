@@ -1,6 +1,6 @@
 const ARCHIVE_CACHE = 'jadwal-sholat-archive-v1';
 const ARCHIVE_URL = new URL('./data/archive.js', self.registration.scope).href;
-const ARCHIVE_SHA = 'b5a75f2e56a5fad537fdbb9a02cfd636f188792254bffa2746bf0cd60a6452e5';
+const ARCHIVE_SHA = 'aa749fdf95f9e0c222732511bf09b851e7669c65f7559f9144f1ab4e090dd98c';
 
 async function archiveResponse(request) {
     const cache = await caches.open(ARCHIVE_CACHE);
