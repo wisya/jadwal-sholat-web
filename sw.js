@@ -24,9 +24,9 @@ async function archiveResponse(request) {
     }
 }
 
-const CACHE = 'jadwal-sholat-v7';
+const CACHE = 'jadwal-sholat-v8';
 const assets = [
-    './', './index.html', './privacy-policy.html', './manifest.json',
+    './', './index.html', './privacy-policy.html', './privacy-garmin.html', './manifest.json',
     './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',
     './js/app.js', './js/prayer.js', './data/cities.js'
 ];
