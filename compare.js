@@ -6,8 +6,8 @@ const byId = new Map(cities.map(c => [c.id, c]));
 const jakarta = byId.get('3191');
 assert.equal(Prayer.nearest(cities, jakarta.lat, jakarta.lng).city.id, jakarta.id);
 assert.equal(Math.round(Prayer.qibla(jakarta)), 295);
-assert.equal(Prayer.schedule(jakarta, '2028-02-29', 'static', archive), null);
-assert.equal(Prayer.schedule(jakarta, '2028-02-29', 'auto', archive).source, 'tiered');
+assert.equal(Prayer.schedule(jakarta, '2000-02-29', 'static', archive), null);
+assert.equal(Prayer.schedule(jakarta, '2000-02-29', 'auto', archive).source, 'tiered');
 assert.deepEqual(Object.values(Prayer.tiered(byId.get('1101'), '2025-01-01')).map(Prayer.format),
     ['05:06','05:16','06:33','07:02','12:38','16:01','18:36','19:50']);
 const saved = id => Prayer.schedule(byId.get(id), '2026-01-01', 'auto', archive);
