@@ -1,4 +1,6 @@
 """Salin data dari checkout lokal jadwal-sholat-api. Tidak mengakses jaringan."""
+import hashlib
+import re
 import json
 import sys
 import zipfile
@@ -37,3 +39,12 @@ for name, value in [("cities", cities), ("archive", months)]:
         "const " + name + " = " + payload + ";\n"
         "if (typeof module !== 'undefined') module.exports = " + name + ";\n")
 print(len(cities), "ID,", len(months), "bulan")
+
+# A changed archive must also trigger the service worker update.
+worker = root / "sw.js"
+digest = hashlib.sha256((root / "data/archive.js").read_bytes()).hexdigest()
+updated, count = re.subn(r"const ARCHIVE_SHA = '[a-f0-9]{64}';",
+                         f"const ARCHIVE_SHA = '{digest}';", worker.read_text())
+if count != 1:
+    raise ValueError("ARCHIVE_SHA tidak ditemukan")
+worker.write_text(updated)

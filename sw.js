@@ -1,4 +1,30 @@
-const CACHE = 'jadwal-sholat-v6';
+const ARCHIVE_CACHE = 'jadwal-sholat-archive-v1';
+const ARCHIVE_URL = new URL('./data/archive.js', self.registration.scope).href;
+const ARCHIVE_SHA = 'b5a75f2e56a5fad537fdbb9a02cfd636f188792254bffa2746bf0cd60a6452e5';
+
+async function archiveResponse(request) {
+    const cache = await caches.open(ARCHIVE_CACHE);
+    const saved = await cache.match(ARCHIVE_URL);
+    if (saved?.headers.get('X-Archive-SHA') === ARCHIVE_SHA) return saved;
+    try {
+        const response = await fetch(request, {cache: 'no-cache'});
+        if (!response.ok) throw new Error('Arsip tidak tersedia');
+        const bytes = await response.arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const digest = Array.from(hash, n => n.toString(16).padStart(2, '0')).join('');
+        if (digest !== ARCHIVE_SHA) throw new Error('Versi arsip tidak sesuai');
+        const verified = new Response(bytes, {headers: {
+            'Content-Type': 'text/javascript; charset=utf-8', 'X-Archive-SHA': digest
+        }});
+        await cache.put(ARCHIVE_URL, verified.clone()).catch(console.warn);
+        return verified;
+    } catch (error) {
+        if (saved) return saved;
+        throw error;
+    }
+}
+
+const CACHE = 'jadwal-sholat-v7';
 const assets = [
     './', './index.html', './privacy-policy.html', './manifest.json',
     './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',
@@ -13,7 +39,15 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
-        for (const name of await caches.keys()) {
+        const archives = await caches.open(ARCHIVE_CACHE);
+        for (const name of (await caches.keys()).reverse()) {
+            if (name.startsWith('jadwal-sholat-v') && name !== CACHE && !await archives.match(ARCHIVE_URL)) {
+                const old = await (await caches.open(name)).match(ARCHIVE_URL);
+                if (old) {
+                    try { await archives.put(ARCHIVE_URL, old); }
+                    catch { continue; } // Retain the previous cache if storage is full.
+                }
+            }
             if (name.startsWith('jadwal-sholat-v') && name !== CACHE) await caches.delete(name);
         }
         await self.clients.claim();
@@ -22,14 +56,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+    if (url.href === ARCHIVE_URL) {
+        event.respondWith(archiveResponse(event.request));
+        return;
+    }
     event.respondWith((async () => {
         const cache = await caches.open(CACHE);
-        const cached = await cache.match(event.request, {ignoreSearch: true});
-        if (cached) return cached;
-        const response = await fetch(event.request);
-        if (url.href === new URL('./data/archive.js', self.registration.scope).href && response.ok) {
-            await cache.put(event.request, response.clone()).catch(console.warn);
-        }
-        return response;
+        return await cache.match(event.request, {ignoreSearch: true}) || fetch(event.request);
     })());
 });
