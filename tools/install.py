@@ -28,7 +28,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, sync_playwright()
     page.clock.fast_forward(10000)
     page.wait_for_selector('#install-banner')
     page.screenshot(path='/workspace/web-install.png')
+    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    assert page.evaluate('''() => document.querySelector('.prayer-card:last-child').getBoundingClientRect().bottom
+        <= document.querySelector('#install-banner').getBoundingClientRect().top''')
     page.click('#install-later')
+    assert page.evaluate('document.documentElement.scrollHeight === innerHeight')
     assert not page.is_visible('#install-banner')
     remaining = "Number(localStorage.getItem('jadwal-sholat:install-after')) - Date.now()"
     assert abs(page.evaluate(remaining) - 7*86400000) < 5000

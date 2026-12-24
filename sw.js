@@ -24,10 +24,10 @@ async function archiveResponse(request) {
     }
 }
 
-const CACHE = 'jadwal-sholat-v10';
+const CACHE = 'jadwal-sholat-v12';
 const assets = [
     './', './manifest.json',
-    './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',
+    './css/style.css',
     './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
     './js/install.js', './js/app.js', './js/prayer.js', './data/cities.js'
 ];
