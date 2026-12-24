@@ -36,3 +36,15 @@ Untuk membandingkan dengan ekspor tiered Go, jalankan `node compare.js /path/jad
 Koordinat dan arsip dari SIHAT Kemenag melalui jadwal-sholat-api. Kode wilayah dari [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) dengan [lisensi wilayah](data/LICENSE-wilayah.txt). Elevasi titik kota dari Copernicus DEM GLO-30.
 
 > Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+## Cloudflare Pages
+
+Tempatkan index.html, privacy-policy.html, privacy-garmin.html, manifest.json, sw.js serta folder css, data, icons dan js di root deployment. Tidak perlu aturan pengalihan tambahan. PWA dibuka dari `/` dan pengaturan tersedia melalui ikon roda gigi. Tautan privasi di Pages menggunakan `/privacy-policy` dan `/privacy-garmin`.
+
+Buka beranda saat online sampai service worker aktif. Setelah itu URL privasi dengan atau tanpa ekstensi .html juga tersedia offline. Arsip Kemenag tetap dimuat sesuai kebutuhan. Uji simulasi Pages dan server lokal dengan `python3 tools/pages.py` menggunakan Playwright dan Chromium.
+
+## Pasang sebagai aplikasi
+
+Gunakan HTTPS atau localhost. Browser yang mengirim `beforeinstallprompt` dapat membuka dialog pemasangan lewat tombol **Pasang Aplikasi**. Di iPhone dan iPad, tombol menampilkan panduan Bagikan → Tambah ke Layar Utama. Browser iOS biasa tidak selalu dapat mendeteksi ikon yang sudah ditambahkan. Saat aplikasi dibuka dari layar utama dalam mode standalone, pengingat disembunyikan.
+
+Banner muncul setelah 10 detik jika instalasi tersedia. **Nanti Saja** menunda 7 hari dan tombol × menunda 30 hari pada browser tersebut. Selama jeda, tombol di pengaturan tetap tersedia jika didukung. Jalankan `python3 tools/install.py` untuk simulasi di Chromium dengan Playwright.

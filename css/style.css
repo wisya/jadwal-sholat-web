@@ -627,7 +627,7 @@ body {
     .app-bar .actions button { padding: 9px; }
     .app-bar h1 { font-size: 17px; }
 }
-#settings-modal {
+#install-guide, #settings-modal {
     margin: auto;
     width: min(90%, 400px);
     color: var(--text-primary);
@@ -635,11 +635,55 @@ body {
     max-height: 90dvh;
     overflow-y: auto;
 }
-#settings-modal::backdrop { background: rgb(0 0 0 / 45%); }
+#install-guide::backdrop, #settings-modal::backdrop { background: rgb(0 0 0 / 45%); }
 #settings-modal p { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
 #method { display: block; width: 100%; margin: 10px 0; font-size: 16px; }
 @media (max-width: 420px) {
     .app-bar { padding: 0 8px; }
     .app-bar .actions button { padding: 8px; }
     .app-bar h1 { font-size: 16px; }
+}
+
+#install-banner:not([hidden]) {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    width: min(440px, 94%);
+    max-height: 90vh;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: 46px 1fr 36px;
+    gap: 12px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--surface-variant);
+    border-radius: 22px;
+    padding: 16px 10px 14px 16px;
+    box-shadow: 0 6px 30px #0003;
+}
+#install-banner img { border-radius: 13px; }
+#install-banner p, #install-guide p { margin-top: 5px; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.install-buttons { grid-column: 1/-1; display: flex; gap: 4px; flex-wrap: wrap; }
+.install-action, #install-later, #install-close {
+    padding: 0 14px;
+    min-height: 44px;
+    border: none;
+    border-radius: 24px;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+}
+#install-close { align-self: start; padding: 0; font-size: 24px; }
+.install-action { flex: 1; background: var(--primary); color: var(--on-primary); }
+#install-menu { width: 100%; margin-top: 16px; }
+#install-guide ol { padding-left: 22px; line-height: 1.55; }
+#install-guide li { margin-bottom: 12px; }
+#install-guide svg { vertical-align: middle; color: var(--primary); }
+body:has(#install-banner:not([hidden])) #app {
+    padding-bottom: calc(210px + env(safe-area-inset-bottom));
 }

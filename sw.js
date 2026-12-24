@@ -24,16 +24,36 @@ async function archiveResponse(request) {
     }
 }
 
-const CACHE = 'jadwal-sholat-v8';
+const CACHE = 'jadwal-sholat-v10';
 const assets = [
-    './', './index.html', './privacy-policy.html', './privacy-garmin.html', './manifest.json',
+    './', './manifest.json',
     './icons/icon-192.svg', './icons/icon-512.svg', './css/style.css',
-    './js/app.js', './js/prayer.js', './data/cities.js'
+    './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+    './js/install.js', './js/app.js', './js/prayer.js', './data/cities.js'
 ];
+const scope = self.registration.scope;
+const pages = ['privacy-policy', 'privacy-garmin'].map(name => scope + name);
+
+async function cachePage(cache, clean) {
+    const html = clean + '.html';
+    const response = await fetch(html, {cache: 'reload', mode: 'same-origin'});
+    if (response.redirected && response.url === clean) {
+        // A redirected response cannot be replayed for a browser navigation.
+        await cache.add(new Request(clean, {cache: 'reload', redirect: 'error'}));
+    } else if (response.ok && !response.redirected) {
+        await cache.put(html, response);
+    } else {
+        throw new Error('Halaman tidak tersedia: ' + html);
+    }
+}
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE);
-        await cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})));
+        await Promise.all([
+            cache.addAll(assets.map(url => new Request(url, {cache: 'reload'}))),
+            ...pages.map(clean => cachePage(cache, clean))
+        ]);
         await self.skipWaiting();
     })());
 });
@@ -62,6 +82,16 @@ self.addEventListener('fetch', event => {
     }
     event.respondWith((async () => {
         const cache = await caches.open(CACHE);
+        const path = url.origin + url.pathname;
+        if (path === scope + 'index.html') return await cache.match(scope) || fetch(event.request);
+        const clean = pages.find(page => path === page || path === page + '.html');
+        if (clean) {
+            const saved = await cache.match(clean);
+            if (saved && path !== clean && event.request.mode === 'navigate') {
+                return Response.redirect(clean + url.search, 302);
+            }
+            return saved || await cache.match(clean + '.html') || fetch(event.request);
+        }
         return await cache.match(event.request, {ignoreSearch: true}) || fetch(event.request);
     })());
 });

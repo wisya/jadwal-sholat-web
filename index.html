@@ -7,7 +7,9 @@
     <meta name="theme-color" content="#386A20">
     <title>Jadwal Sholat Indonesia</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icons/icon-192.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Jadwal Sholat">
+    <script defer src="js/install.js"></script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="icons/icon-192.svg">
     <script defer src="js/prayer.js"></script>
@@ -74,6 +76,33 @@
             <p id="source" role="status"></p>
             <p>Mode otomatis memakai arsip Kemenag jika tersedia dan menghitung secara lokal jika tidak.</p>
             <p>Mode otomatis dan arsip memerlukan unduhan awal sekitar 3,5 MB.</p>
+            <button id="install-menu" class="install-action" hidden>Pasang Aplikasi</button>
+        </div>
+    </dialog>
+    <aside id="install-banner" hidden aria-labelledby="install-title">
+        <img src="icons/icon-192.png" alt="" width="46" height="46">
+        <div>
+            <strong id="install-title">Pasang Jadwal Sholat</strong>
+            <p>Buka jadwal dari layar utama, bahkan saat offline.</p>
+        </div>
+        <button id="install-close" aria-label="Tutup pengingat selama 30 hari">×</button>
+        <div class="install-buttons">
+            <button class="install-action" id="install-now">Pasang Aplikasi</button>
+            <button id="install-later">Nanti Saja</button>
+        </div>
+    </aside>
+    <dialog id="install-guide" class="modal-card" aria-labelledby="guide-title">
+        <div class="modal-header">
+            <h3 id="guide-title">Pasang di iPhone atau iPad</h3>
+            <form method="dialog"><button class="btn-close" aria-label="Tutup">×</button></form>
+        </div>
+        <div class="modal-body">
+            <ol>
+                <li>Ketuk <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/></svg> <b>Bagikan</b> di browser.</li>
+                <li>Pilih <b>Tambah ke Layar Utama</b>.</li>
+                <li>Aktifkan <b>Buka sebagai App</b> jika tersedia, lalu ketuk <b>Tambah</b>.</li>
+            </ol>
+            <p>Jika opsi ini tidak muncul, buka halaman ini di Safari.</p>
         </div>
     </dialog>
 
